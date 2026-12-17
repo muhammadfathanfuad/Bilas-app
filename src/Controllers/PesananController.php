@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Controller;
+use App\Models\Layanan;
+use App\Models\Pesanan;
+use App\Repositories\LayananRepository;
+use App\Repositories\PelangganRepository;
+use App\Repositories\PesananRepository;
+use App\Services\Pricing\PricingFactory;
+use Throwable;
+
+final class PesananController extends Controller
+{
+    private PesananRepository $pesananRepo;
+    private LayananRepository $layananRepo;
+    private PelangganRepository $pelangganRepo;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->pesananRepo = new PesananRepository();
+        $this->layananRepo = new LayananRepository();
+        $this->pelangganRepo = new PelangganRepository();
+    }
+
+    public function index(): void
+    {
+        $this->requirePermission('pesanan.view');
+
+        $status = trim((string) ($_GET['status'] ?? ''));
+        $keyword = trim((string) ($_GET['q'] ?? ''));
+
+        $this->render('pesanan/index', [
+            'title'   => 'Daftar Pesanan',
+            'pesanan' => $this->pesananRepo->all($status, $keyword),
+            'status'  => $status,
+            'keyword' => $keyword,
+        ]);
+    }
+
+    public function create(): void
+    {
+        $this->requirePermission('pesanan.create');
+
+        $this->render('pesanan/create', [
+            'title'               => 'Catat Pesanan Baru',
+            'pelanggan'           => $this->pelangganRepo->all(),
+            'layanan'             => $this->layananRepo->all(true),
+            'opsi'                => $this->layananRepo->getOpsiAktif(),
+            'selectedPelangganId' => (int) ($_GET['pelanggan_id'] ?? 0),
+        ]);
+    }
+
+    public function store(): void
+    {
+        $user = $this->requirePermission('pesanan.create');
+        $this->verifyCsrf();
+
+        $pelangganId = (int) ($_POST['pelanggan_id'] ?? 0);
+        $layananId = (int) ($_POST['layanan_id'] ?? 0);
+        $kuantitas = (float) ($_POST['kuantitas'] ?? 0);
+        $opsiIds = isset($_POST['opsi_ids']) && is_array($_POST['opsi_ids']) ? $_POST['opsi_ids'] : [];
+
+        $layananRow = $this->layananRepo->find($layananId);
+        if ($pelangganId <= 0 || !$layananRow) {
+            $this->setFlash('error', 'Pelanggan dan layanan wajib dipilih.');
+            $this->redirect('/pesanan/tambah');
+        }
+
+        try {
+            Pesanan::assertValidKuantitas($kuantitas);
+
+            // Polymorphism: PricingFactory memilih KiloanPricing atau SatuanPricing otomatis
+            $layananEntity = Layanan::fromArray($layananRow);
+            $opsiDipilih = $this->layananRepo->getOpsiByIds($opsiIds);
+            $strategy = PricingFactory::make($layananEntity->getTipe());
+            $hasilHitung = $strategy->calculate($layananEntity, $kuantitas, $opsiDipilih);
+
+            $pesananId = $this->pesananRepo->createWithDetails(
+                [
+                    'pelanggan_id'   => $pelangganId,
+                    'layanan_id'     => $layananId,
+                    'kuantitas'      => $kuantitas,
+                    'harga_dasar'    => $hasilHitung['harga_dasar'],
+                    'biaya_tambahan' => $hasilHitung['biaya_tambahan'],
+                    'total_biaya'    => $hasilHitung['total_biaya'],
+                    'status_bayar'   => (string) ($_POST['status_bayar'] ?? 'belum_lunas'),
+                    'catatan'        => (string) ($_POST['catatan'] ?? ''),
+                ],
+                $hasilHitung['rincian_opsi'],
+                $layananEntity->getEstimasiJam(),
+                $user->getId()
+            );
+
+            $this->setFlash('success', 'Pesanan berhasil dicatat dan biaya telah dihitung otomatis.');
+            $this->redirect('/pesanan/' . $pesananId);
+        } catch (Throwable $e) {
+            $this->setFlash('error', $e->getMessage());
+            $this->redirect('/pesanan/tambah');
+        }
+    }
+
+    public function show(string $id): void
+    {
+        $this->requirePermission('pesanan.view');
+        $pesanan = $this->pesananRepo->findById((int) $id);
+
+        if (!$pesanan) {
+            $this->setFlash('error', 'Pesanan tidak ditemukan.');
+            $this->redirect('/pesanan');
+        }
+
+        $this->render('pesanan/show', [
+            'title'      => 'Detail Pesanan ' . $pesanan['kode_nota'],
+            'pesanan'    => $pesanan,
+            'opsi'       => $this->pesananRepo->getOpsiPesanan((int) $id),
+            'riwayat'    => $this->pesananRepo->getRiwayatStatus((int) $id),
+            'nextStatus' => Pesanan::getNextStatus((string) $pesanan['status']),
+        ]);
+    }
+
+    public function updateStatus(string $id): void
+    {
+        $user = $this->requirePermission('pesanan.update_status');
+        $this->verifyCsrf();
+
+        $statusBaru = (string) ($_POST['status_baru'] ?? '');
+        $keterangan = (string) ($_POST['keterangan'] ?? '');
+
+        try {
+            $this->pesananRepo->updateStatus((int) $id, $statusBaru, $user->getId(), $keterangan);
+            $this->setFlash('success', 'Status pesanan diperbarui menjadi ' . Pesanan::getLabelStatus($statusBaru) . '.');
+        } catch (Throwable $e) {
+            $this->setFlash('error', $e->getMessage());
+        }
+
+        $this->redirect('/pesanan/' . (int) $id);
+    }
+
+    public function tandaiLunas(string $id): void
+    {
+        $this->requirePermission('pesanan.update_status');
+        $this->verifyCsrf();
+
+        $this->pesananRepo->tandaiLunas((int) $id);
+        $this->setFlash('success', 'Status pembayaran diperbarui menjadi Lunas.');
+        $this->redirect('/pesanan/' . (int) $id);
+    }
+}
