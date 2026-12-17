@@ -179,4 +179,38 @@ final class PesananController extends Controller
         $this->setFlash('success', 'Status pembayaran diperbarui menjadi Lunas.');
         $this->redirect('/pesanan/' . (int) $id);
     }
+
+    public function latestScan(): void
+    {
+        $this->requirePermission('pesanan.view');
+        header('Content-Type: application/json; charset=utf-8');
+
+        $scanFile = sys_get_temp_dir() . '/bilas_last_qr_scan.json';
+        if (!is_file($scanFile)) {
+            echo json_encode(['found' => false]);
+            return;
+        }
+
+        $raw = @file_get_contents($scanFile);
+        $data = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($data) || empty($data['id']) || empty($data['scanned_at'])) {
+            echo json_encode(['found' => false]);
+            return;
+        }
+
+        $scannedAt = (float) $data['scanned_at'];
+        $lastConsumed = (float) ($_SESSION['last_consumed_scan_at'] ?? 0);
+
+        // Hanya arahkan jika scan baru (<= 15 detik) dan belum pernah diproses sesi admin ini
+        if ((microtime(true) - $scannedAt) > 15.0 || $scannedAt <= $lastConsumed) {
+            echo json_encode(['found' => false]);
+            return;
+        }
+
+        $_SESSION['last_consumed_scan_at'] = $scannedAt;
+        echo json_encode([
+            'found'    => true,
+            'redirect' => '/pesanan/' . (int) $data['id'],
+        ]);
+    }
 }

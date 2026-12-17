@@ -7,10 +7,22 @@
 
 <div class="panel" style="margin-bottom:20px;">
   <div class="panel-body">
-    <form method="get" action="/lacak" class="toolbar">
-      <input type="text" name="kode" class="mono" style="flex:1;" value="<?= htmlspecialchars($kodeNota) ?>" placeholder="BLS-20261217-001" required>
+    <form method="get" action="/lacak" class="toolbar" id="trackingForm">
+      <input type="text" id="trackingKodeInput" name="kode" class="mono" style="flex:1;" value="<?= htmlspecialchars($kodeNota) ?>" placeholder="BLS-20261217-001" required>
       <button type="submit" class="btn btn-primary">Cek Status</button>
+      <button type="button" id="openQrScannerBtn" class="btn btn-secondary" aria-expanded="false" aria-controls="qrScannerArea">Scan QR</button>
     </form>
+
+    <div id="qrScannerArea" class="qr-scanner-area" hidden>
+      <div class="qr-scanner-header">
+        <span style="font-size:13px;font-weight:600;">Arahkan kamera ke QR Code nota</span>
+        <button type="button" id="closeQrScannerBtn" class="btn btn-secondary btn-sm">Tutup Kamera</button>
+      </div>
+      <div class="qr-video-wrap">
+        <video id="qrVideo" playsinline muted></video>
+      </div>
+      <p id="qrScannerStatus" class="form-hint" aria-live="polite" style="margin:8px 0 0;"></p>
+    </div>
   </div>
 </div>
 

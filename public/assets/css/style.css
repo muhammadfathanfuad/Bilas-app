@@ -808,3 +808,102 @@ textarea:focus {
         padding: 20px;
     }
 }
+
+/* QR Code Nota */
+.qr-panel-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+
+.qr-box {
+    padding: 12px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qr-box canvas {
+    display: block;
+    max-width: 196px;
+    height: auto;
+}
+
+.qr-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.visually-hidden {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+}
+
+.qr-scanner-area {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.qr-scanner-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.qr-video-wrap {
+    max-width: 360px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #0f172a;
+}
+
+.qr-video-wrap video {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+@media print {
+    .sidebar,
+    .page-header .toolbar,
+    .no-print,
+    .alert {
+        display: none !important;
+    }
+
+    .app-shell {
+        display: block;
+    }
+
+    .main-area {
+        padding: 0;
+        max-width: 100%;
+    }
+
+    .split-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .panel {
+        border-color: #cbd5e1;
+        break-inside: avoid;
+    }
+}

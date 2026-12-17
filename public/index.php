@@ -62,6 +62,7 @@ $router->post('/layanan/{id}/hapus', [LayananController::class, 'destroy']);
 // Transaksi & Alur Status Pesanan
 $router->get('/pesanan', [PesananController::class, 'index']);
 $router->get('/pesanan/tambah', [PesananController::class, 'create']);
+$router->get('/pesanan/scan-terbaru', [PesananController::class, 'latestScan']);
 $router->post('/pesanan', [PesananController::class, 'store']);
 $router->get('/pesanan/{id}', [PesananController::class, 'show']);
 $router->post('/pesanan/{id}/status', [PesananController::class, 'updateStatus']);

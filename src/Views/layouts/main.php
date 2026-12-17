@@ -130,6 +130,7 @@ $appName = getenv('APP_NAME') ?: 'Bilas';
       <?= $content ?>
     </main>
   </div>
+  <script src="/assets/js/qrcode.min.js"></script>
   <script src="/assets/js/app.js"></script>
 </body>
 </html>

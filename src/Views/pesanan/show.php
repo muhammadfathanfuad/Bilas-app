@@ -1,4 +1,9 @@
-<?php use App\Models\Pesanan; ?>
+<?php
+use App\Models\Pesanan;
+
+$trackingUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost:8090'), '/')
+    . '/lacak?kode=' . urlencode($pesanan['kode_nota']);
+?>
 
 <div class="page-header">
   <div>
@@ -64,31 +69,54 @@
     </div>
   </div>
 
-  <div class="panel">
-    <div class="panel-header"><h2 class="panel-title">Pembaruan Status</h2></div>
-    <div class="panel-body">
-      <?php if ($nextStatus !== null): ?>
-        <p style="font-size:13px;color:#475569;margin-top:0;">
-          Tahap berikutnya: <strong><?= htmlspecialchars(Pesanan::getLabelStatus($nextStatus)) ?></strong>
-        </p>
-        <form method="post" action="/pesanan/<?= (int) $pesanan['id'] ?>/status">
-          <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken) ?>">
-          <input type="hidden" name="status_baru" value="<?= htmlspecialchars($nextStatus) ?>">
+  <div>
+    <div class="panel qr-panel" style="margin-bottom:20px;">
+      <div class="panel-header"><h2 class="panel-title">QR Code Status Pesanan</h2></div>
+      <div class="panel-body qr-panel-body">
+        <div
+          id="orderQrBox"
+          class="qr-box"
+          data-qr-url="<?= htmlspecialchars($trackingUrl) ?>"
+          data-qr-code="<?= htmlspecialchars($pesanan['kode_nota']) ?>"
+        ></div>
+        <div class="qr-meta">
+          <div class="mono" style="font-weight:700;font-size:14px;"><?= htmlspecialchars($pesanan['kode_nota']) ?></div>
+          <div style="font-size:12px;color:#475569;"><?= htmlspecialchars($pesanan['pelanggan_nama']) ?> · <?= htmlspecialchars($pesanan['layanan_nama']) ?></div>
+          <p class="form-hint" style="margin:6px 0 0;">Scan QR ini untuk mengecek status cucian atau saat pengambilan pesanan di tempat.</p>
+        </div>
+        <div class="qr-actions no-print">
+          <button type="button" id="printQrBtn" class="btn btn-secondary btn-sm">Cetak QR</button>
+          <a id="downloadQrBtn" href="#" download="QR-<?= htmlspecialchars($pesanan['kode_nota']) ?>.png" class="btn btn-primary btn-sm">Unduh PNG</a>
+        </div>
+      </div>
+    </div>
 
-          <div class="form-group">
-            <label for="keterangan">Keterangan Operasional (Opsional)</label>
-            <textarea id="keterangan" name="keterangan" rows="2" placeholder="Mis. selesai dicuci mesin 1, dipindah ke rak B2"></textarea>
-          </div>
+    <div class="panel no-print">
+      <div class="panel-header"><h2 class="panel-title">Pembaruan Status</h2></div>
+      <div class="panel-body">
+        <?php if ($nextStatus !== null): ?>
+          <p style="font-size:13px;color:#475569;margin-top:0;">
+            Tahap berikutnya: <strong><?= htmlspecialchars(Pesanan::getLabelStatus($nextStatus)) ?></strong>
+          </p>
+          <form method="post" action="/pesanan/<?= (int) $pesanan['id'] ?>/status">
+            <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken) ?>">
+            <input type="hidden" name="status_baru" value="<?= htmlspecialchars($nextStatus) ?>">
 
-          <button type="submit" class="btn btn-primary btn-block">
-            Pindahkan ke <?= htmlspecialchars(Pesanan::getLabelStatus($nextStatus)) ?>
-          </button>
-        </form>
-      <?php else: ?>
-        <p style="font-size:13px;color:#15803d;margin:0;font-weight:500;">
-          Pesanan telah mencapai tahap akhir (Selesai).
-        </p>
-      <?php endif; ?>
+            <div class="form-group">
+              <label for="keterangan">Keterangan Operasional (Opsional)</label>
+              <textarea id="keterangan" name="keterangan" rows="2" placeholder="Mis. selesai dicuci mesin 1, dipindah ke rak B2"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+              Pindahkan ke <?= htmlspecialchars(Pesanan::getLabelStatus($nextStatus)) ?>
+            </button>
+          </form>
+        <?php else: ?>
+          <p style="font-size:13px;color:#15803d;margin:0;font-weight:500;">
+            Pesanan telah mencapai tahap akhir (Selesai).
+          </p>
+        <?php endif; ?>
+      </div>
     </div>
   </div>
 </div>
