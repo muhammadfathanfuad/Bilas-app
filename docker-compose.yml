@@ -51,5 +51,22 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  whatsapp:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:latest
+    container_name: bilas_wa
+    environment:
+      APP_PORT: 3000
+      APP_OS: Chrome
+      APP_BASIC_AUTH: ${WA_BASIC_AUTH:-admin:bilas_wa_secret}
+      APP_ACCOUNT_VALIDATION: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - bilas_wa_storages:/app/storages
+      - bilas_wa_statics:/app/statics
+    restart: unless-stopped
+
 volumes:
   bilas_mysql_data:
+  bilas_wa_storages:
+  bilas_wa_statics:

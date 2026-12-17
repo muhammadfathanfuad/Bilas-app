@@ -1,7 +1,10 @@
 FROM php:8.2-apache
 
 # Instal ekstensi MySQL PDO & utilitas dasar
-RUN docker-php-ext-install pdo pdo_mysql
+RUN docker-php-ext-install pdo pdo_mysql \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends qrencode \
+    && rm -rf /var/lib/apt/lists/*
 
 # Aktifkan mod_rewrite untuk Front Controller / Routing
 RUN a2enmod rewrite

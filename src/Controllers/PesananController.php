@@ -11,6 +11,7 @@ use App\Repositories\LayananRepository;
 use App\Repositories\PelangganRepository;
 use App\Repositories\PesananRepository;
 use App\Services\Pricing\PricingFactory;
+use App\Services\WhatsAppService;
 use Throwable;
 
 final class PesananController extends Controller
@@ -96,7 +97,20 @@ final class PesananController extends Controller
                 $user->getId()
             );
 
-            $this->setFlash('success', 'Pesanan berhasil dicatat dan biaya telah dihitung otomatis.');
+            $flashMsg = 'Pesanan berhasil dicatat dan biaya telah dihitung otomatis.';
+            $pesananBaru = $this->pesananRepo->findById($pesananId);
+            if ($pesananBaru) {
+                $opsiPesanan = $this->pesananRepo->getOpsiPesanan($pesananId);
+                $wa = new WhatsAppService();
+                if ($wa->isEnabled()) {
+                    $waResult = $wa->sendOrderCreatedNotification($pesananBaru, $opsiPesanan);
+                    $flashMsg .= $waResult['ok']
+                        ? ' Rincian pesanan telah dikirim ke WhatsApp pelanggan.'
+                        : ' (WhatsApp belum terkirim: ' . ($waResult['error'] ?? 'gagal') . ')';
+                }
+            }
+
+            $this->setFlash('success', $flashMsg);
             $this->redirect('/pesanan/' . $pesananId);
         } catch (Throwable $e) {
             $this->setFlash('error', $e->getMessage());
@@ -133,7 +147,22 @@ final class PesananController extends Controller
 
         try {
             $this->pesananRepo->updateStatus((int) $id, $statusBaru, $user->getId(), $keterangan);
-            $this->setFlash('success', 'Status pesanan diperbarui menjadi ' . Pesanan::getLabelStatus($statusBaru) . '.');
+            $flashMsg = 'Status pesanan diperbarui menjadi ' . Pesanan::getLabelStatus($statusBaru) . '.';
+
+            if ($statusBaru === 'siap_diambil') {
+                $pesanan = $this->pesananRepo->findById((int) $id);
+                if ($pesanan) {
+                    $wa = new WhatsAppService();
+                    if ($wa->isEnabled()) {
+                        $waResult = $wa->sendOrderReadyNotification($pesanan, $keterangan);
+                        $flashMsg .= $waResult['ok']
+                            ? ' Notifikasi Siap Diambil telah dikirim ke WhatsApp pelanggan.'
+                            : ' (WhatsApp belum terkirim: ' . ($waResult['error'] ?? 'gagal') . ')';
+                    }
+                }
+            }
+
+            $this->setFlash('success', $flashMsg);
         } catch (Throwable $e) {
             $this->setFlash('error', $e->getMessage());
         }
