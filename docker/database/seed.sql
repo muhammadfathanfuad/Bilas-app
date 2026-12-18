@@ -2,9 +2,9 @@ USE bilas_laundry;
 
 -- 1. Akun Demo (password semua akun: password)
 INSERT INTO users (id, nama, email, password_hash, role, aktif) VALUES
-(1, 'Rama Pratama', 'admin@bilas.local', 'password', 'admin', 1),
-(2, 'Siti Rahma', 'petugas@bilas.local', 'password', 'petugas', 1),
-(3, 'Budi Santoso', 'budi@pelanggan.local', 'password', 'pelanggan', 1);
+(1, 'Rama Pratama', 'admin@bilas.local', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin', 1),
+(2, 'Siti Rahma', 'petugas@bilas.local', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'petugas', 1),
+(3, 'Budi Santoso', 'budi@pelanggan.local', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'pelanggan', 1);
 
 -- 2. Data Pelanggan
 INSERT INTO pelanggan (id, user_id, nama, no_telepon, alamat, catatan) VALUES
