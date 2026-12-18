@@ -126,6 +126,100 @@
             cb.addEventListener('change', hitungEstimasi);
         });
         hitungEstimasi();
+
+        // Validasi inline kustom untuk form catat pesanan baru
+        const orderCreateForm = document.getElementById('orderCreateForm');
+        const pelangganSelect = document.getElementById('pelanggan_id');
+
+        function setFieldError(el, message) {
+            if (!el) return;
+            const errorId = el.dataset.error || '';
+            const errorEl = errorId ? document.getElementById(errorId) : null;
+            const ids = (el.getAttribute('aria-describedby') || '')
+                .split(/\s+/)
+                .filter(function (id) { return id && id !== errorId; });
+
+            if (message) {
+                el.setAttribute('aria-invalid', 'true');
+                if (errorEl) {
+                    errorEl.textContent = message;
+                    errorEl.hidden = false;
+                    ids.push(errorId);
+                }
+            } else {
+                el.setAttribute('aria-invalid', 'false');
+                if (errorEl) {
+                    errorEl.textContent = '';
+                    errorEl.hidden = true;
+                }
+            }
+
+            if (ids.length > 0) {
+                el.setAttribute('aria-describedby', ids.join(' '));
+            } else {
+                el.removeAttribute('aria-describedby');
+            }
+        }
+
+        function validatePelanggan() {
+            if (!pelangganSelect) return true;
+            if (pelangganSelect.value.trim() === '') {
+                setFieldError(pelangganSelect, 'Silakan pilih pelanggan terlebih dahulu.');
+                return false;
+            }
+            setFieldError(pelangganSelect, '');
+            return true;
+        }
+
+        function validateKuantitas() {
+            const raw = kuantitasInput.value.trim();
+            if (raw === '') {
+                setFieldError(kuantitasInput, 'Berat atau jumlah pakaian wajib diisi.');
+                return false;
+            }
+            const val = parseFloat(raw);
+            if (Number.isNaN(val) || val <= 0) {
+                setFieldError(
+                    kuantitasInput,
+                    'Berat atau jumlah pakaian harus lebih dari 0 (minimal 0,1 kg / 1 pcs).'
+                );
+                return false;
+            }
+            setFieldError(kuantitasInput, '');
+            return true;
+        }
+
+        if (pelangganSelect) {
+            pelangganSelect.addEventListener('change', validatePelanggan);
+            pelangganSelect.addEventListener('blur', function () {
+                if (pelangganSelect.getAttribute('aria-invalid') === 'true') {
+                    validatePelanggan();
+                }
+            });
+        }
+
+        kuantitasInput.addEventListener('blur', validateKuantitas);
+        kuantitasInput.addEventListener('input', function () {
+            if (kuantitasInput.getAttribute('aria-invalid') === 'true') {
+                validateKuantitas();
+            }
+        });
+
+        if (orderCreateForm) {
+            orderCreateForm.addEventListener('submit', function (e) {
+                const okPelanggan = validatePelanggan();
+                const okKuantitas = validateKuantitas();
+
+                if (!okPelanggan || !okKuantitas) {
+                    e.preventDefault();
+                    if (!okPelanggan && pelangganSelect) {
+                        pelangganSelect.focus();
+                    } else {
+                        kuantitasInput.focus();
+                    }
+                }
+            });
+        }
     }
 
     // Render QR Code status pesanan pada halaman detail pesanan

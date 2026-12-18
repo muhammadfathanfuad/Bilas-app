@@ -38,8 +38,10 @@ final class PesananRepository
         }
 
         if ($keyword !== '') {
-            $sql .= ' AND (p.kode_nota LIKE :q OR pel.nama LIKE :q OR pel.no_telepon LIKE :q)';
-            $params['q'] = "%{$keyword}%";
+            $sql .= ' AND (p.kode_nota LIKE :q_nota OR pel.nama LIKE :q_nama OR pel.no_telepon LIKE :q_telp)';
+            $params['q_nota'] = "%{$keyword}%";
+            $params['q_nama'] = "%{$keyword}%";
+            $params['q_telp'] = "%{$keyword}%";
         }
 
         $sql .= ' ORDER BY p.created_at DESC, p.id DESC';

@@ -6,7 +6,7 @@
   <a href="/pesanan" class="btn btn-secondary">Kembali</a>
 </div>
 
-<form method="post" action="/pesanan">
+<form method="post" action="/pesanan" id="orderCreateForm" novalidate>
   <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken) ?>">
 
   <div class="split-grid">
@@ -18,12 +18,13 @@
             <label for="pelanggan_id">Pelanggan</label>
             <a href="/pelanggan/tambah?redirect=/pesanan/tambah" class="inline-action-link" id="addCustomerFromOrder">+ Pelanggan Baru</a>
           </div>
-          <select id="pelanggan_id" name="pelanggan_id" required>
+          <select id="pelanggan_id" name="pelanggan_id" data-error="pelanggan_error" aria-invalid="false" required>
             <option value="">-- Pilih pelanggan --</option>
             <?php foreach ($pelanggan as $p): ?>
               <option value="<?= (int) $p['id'] ?>" <?= ((int) ($selectedPelangganId ?? 0) === (int) $p['id']) ? 'selected' : '' ?>><?= htmlspecialchars($p['nama']) ?> (<?= htmlspecialchars($p['no_telepon']) ?>)</option>
             <?php endforeach; ?>
           </select>
+          <p id="pelanggan_error" class="field-error" hidden>Silakan pilih pelanggan terlebih dahulu.</p>
         </div>
 
         <div class="form-grid">
@@ -44,7 +45,8 @@
 
           <div class="form-group">
             <label for="kuantitas">Berat / Jumlah (<span id="satuan_label">kg</span>)</label>
-            <input type="number" id="kuantitas" name="kuantitas" step="0.1" min="0.1" value="1" required>
+            <input type="number" id="kuantitas" name="kuantitas" step="0.1" min="0.1" value="" placeholder="Contoh: 2.5" aria-describedby="aturan_label" aria-invalid="false" data-error="kuantitas_error" required>
+            <p id="kuantitas_error" class="field-error" hidden></p>
             <span class="form-hint" id="aturan_label"></span>
           </div>
         </div>

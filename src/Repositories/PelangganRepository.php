@@ -20,9 +20,12 @@ final class PelangganRepository
     {
         if ($keyword !== '') {
             $stmt = $this->db->prepare(
-                'SELECT * FROM pelanggan WHERE nama LIKE :q OR no_telepon LIKE :q ORDER BY id DESC'
+                'SELECT * FROM pelanggan WHERE nama LIKE :q_nama OR no_telepon LIKE :q_telp ORDER BY id DESC'
             );
-            $stmt->execute(['q' => "%{$keyword}%"]);
+            $stmt->execute([
+                'q_nama' => "%{$keyword}%",
+                'q_telp' => "%{$keyword}%",
+            ]);
             return $stmt->fetchAll();
         }
 
